@@ -58,3 +58,10 @@ button.tag:hover { background: #fff; }
 .snow span { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .75; animation: fall linear infinite; }
 @keyframes fall { to { transform: translateY(110vh) translateX(30px); } }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } .dice, .reveal { animation: none; } }
+.modal { max-height: 90vh; overflow-y: auto; }
+button.link.dark { color: var(--berry); }
+.wish { text-align: left; margin: 14px 0; padding-top: 10px; border-top: 2px dashed rgba(14, 59, 46, .25); }
+.wish h3 { font-family: var(--display); font-size: 1.4rem; margin: 12px 0 4px; color: var(--pine); }
+.wish ul { margin: 6px 0; padding-left: 20px; }
+.wish li { margin: 4px 0; }
+.wish textarea { border: 2px solid var(--pine); }

@@ -183,7 +183,25 @@ function Roll({ person, onClose, onRolled }) {
   const [phase, setPhase] = useState('pin') // pin | rolling | reveal
   const [result, setResult] = useState('')
   const [err, setErr] = useState('')
+  const [wl, setWl] = useState(null)
+  const [mine, setMine] = useState('')
+  const [saved, setSaved] = useState(false)
   const first = !person.has_rolled
+
+  const loadWishlist = async () => {
+    try {
+      const d = await rpc('wishlist_view', { p_participant: person.id, p_pin: pin })
+      setWl(d); setMine(d.mine.join('\n'))
+    } catch { /* wishlist is optional, ignore */ }
+  }
+
+  const saveWishlist = async () => {
+    setErr('')
+    try {
+      await rpc('save_wishlist', { p_participant: person.id, p_pin: pin, p_items: mine.split('\n') })
+      setSaved(true); setTimeout(() => setSaved(false), 2000)
+    } catch (e) { setErr(e.message) }
+  }
 
   const go = async (e) => {
     e.preventDefault(); setErr(''); setPhase('rolling')
@@ -192,7 +210,7 @@ function Roll({ person, onClose, onRolled }) {
         rpc('roll', { p_participant: person.id, p_pin: pin }),
         new Promise((r) => setTimeout(r, first ? 1800 : 400))
       ])
-      setResult(name); setPhase('reveal'); onRolled()
+      setResult(name); setPhase('reveal'); onRolled(); loadWishlist()
       if (first) confetti({ particleCount: 160, spread: 85, origin: { y: 0.6 } })
     } catch (e2) { setErr(e2.message); setPhase('pin') }
   }
@@ -210,7 +228,7 @@ function Roll({ person, onClose, onRolled }) {
               onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" />
             {err && <p className="err">{err}</p>}
             <button className="primary" disabled={pin.length !== 4}>{first ? 'Roll the dice 🎲' : 'Show me'}</button>
-            <button type="button" className="link" onClick={onClose}>Cancel</button>
+            <button type="button" className="link dark" onClick={onClose}>Cancel</button>
           </form>
         )}
         {phase === 'rolling' && <div className="dice" aria-label="Rolling">🎲</div>}
@@ -218,6 +236,22 @@ function Roll({ person, onClose, onRolled }) {
           <>
             <p>You are buying for</p>
             <h2 className="reveal">{result} 🎁</h2>
+
+            {wl && (
+              <div className="wish">
+                <h3>{result}'s wishlist</h3>
+                {wl.theirs.length
+                  ? <ul>{wl.theirs.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                  : <p className="meta">Nothing yet. Check back later: open your name again and enter your PIN.</p>}
+
+                <h3>Your wishlist</h3>
+                <p className="meta">One idea per line. Only the person buying for you can see this.</p>
+                <textarea rows={4} value={mine} onChange={(e) => setMine(e.target.value)} placeholder={'A warm scarf\nCookbook\nScented candle'} />
+                {err && <p className="err">{err}</p>}
+                <button className="primary" type="button" onClick={saveWishlist}>{saved ? 'Saved ✓' : 'Save my wishlist'}</button>
+              </div>
+            )}
+
             <p className="meta">Keep it secret! Tap hide before you hand the phone to someone else.</p>
             <button className="primary" onClick={onClose}>Hide and close</button>
           </>
